@@ -1,21 +1,21 @@
 ---
 name: wt
-description: Set up and run wt, which gives every git worktree its own dev container with a desktop and Chromium at http://wt-<name>.localhost, so several coding agents (Claude Code, Codex, Gemini) or people can work on the same repos in parallel without sharing packages, ports or a browser. Use this whenever the user wants parallel or isolated workspaces per branch or task, a devcontainer per worktree, to run more than one agent on one codebase at once, to let an agent drive a browser against their app in a container, or mentions wt, `wt up`, `wt new`, `wt start`, `wt down`, wt.conf, a wt profile, or a wt error, even if they don't name wt.
+description: Set up and run wt, which gives every git worktree its own dev container with a desktop and Chromium at http://wt-<name>.localhost, so several coding agents (Claude Code, Codex, Gemini) or people can work on the same repos in parallel without sharing packages, ports or a browser. Use this whenever the user wants parallel or isolated workspaces per branch or task, a devcontainer per worktree, to run more than one agent on one codebase at once, or mentions wt, `wt up`, `wt new`, `wt start`, `wt down`, wt.conf, a wt profile, or a wt error, even if they don't name wt.
 ---
 
 # wt: a dev container per git worktree
 
 `wt` is a bash engine that makes `worktrees/<name>/` in a workspace, with one git worktree per repo,
-and runs one dev container for it. Each container has its own packages, desktop, and Chromium that
-an agent drives over MCP. Docker, the devcontainer CLI and git are all it needs on the host; the
-project's languages and tools live only in the containers.
+and runs one dev container for it. Each container has its own packages, desktop and Chromium.
+Docker, the devcontainer CLI and git are all it needs on the host; the project's languages and
+tools live only in the containers.
 
-This plugin holds only this skill. The engine (`wt`, its Dockerfile and the rest) lives in the
-GitHub repo `jackni/worktree-devcontainer-setup`, and the skill installs it in the user's workspace
-as a git clone of tag `v0.2.0`, the engine version this skill was written for. Below, `<engine>` is
-that clone, `<workspace>/worktree-devcontainers`; use its absolute path in commands. Its docs are
-the reference for anything this file doesn't cover; read the relevant part when you need it rather
-than guessing:
+This plugin holds only this skill. It does not download the engine (`wt`, its Dockerfile and the
+rest): the user installs that themselves, by following the "Install the engine" section of the
+project's README, <https://github.com/jackni/worktree-devcontainer-setup#install-the-engine>. This
+skill was written for engine version `v0.3.0`. Below, `<engine>` is the installed engine,
+`<workspace>/worktree-devcontainers`; use its absolute path in commands. Its docs are the reference
+for anything this file doesn't cover; read the relevant part when you need it rather than guessing:
 
 - `<engine>/profiles/example/wt.conf`: every profile setting, with its default
 - `<engine>/README.md`: commands, agents, infra modes, what `wt down` refuses, git hooks
@@ -25,7 +25,7 @@ than guessing:
 
 ```text
 <workspace>/                    WT_HOME
-  worktree-devcontainers/       the engine: a git clone made by this skill
+  worktree-devcontainers/       the engine, installed by the user
     profile -> ../wt-profile    which profile wt uses
   wt-profile/wt.conf            the user's profile: repos, image, caches, ports, agents
   <repo>/ ...                   main checkouts (or elsewhere, via WT_REPOS)
@@ -46,28 +46,20 @@ folders outside the current project.
    folder holding the checkouts. If a workspace already has an engine (a folder holding both `wt`
    and `Dockerfile`), reuse it: that folder is `<engine>` from here on.
 
-2. **Install or upgrade the engine.** Tell the user this downloads the engine's code from GitHub,
-   and show the command before running it. Which command depends on what is at `<engine>`:
+2. **Check that the engine is installed.** Don't download or update it yourself: the user does
+   that from the README. Look at `<engine>`:
 
-   - **Nothing:** clone the tag.
-
-     ```bash
-     git clone --branch v0.2.0 https://github.com/jackni/worktree-devcontainer-setup.git <engine>
-     ```
-
-   - **A git clone** (it has `.git`): `git -C <engine> describe --tags` names its version. If that
-     isn't `v0.2.0`, offer to move it there. Files the clone doesn't track, such as the `profile`
-     link and agents the user added in `agents/`, stay. If git refuses because of local changes,
-     show them to the user and let them decide.
-
-     ```bash
-     git -C <engine> fetch --tags origin && git -C <engine> checkout v0.2.0
-     ```
-
+   - **No engine there** (no folder holding both `wt` and `Dockerfile`): stop. Give the user the
+     link to the README's "Install the engine" section,
+     <https://github.com/jackni/worktree-devcontainer-setup#install-the-engine>, and wait until
+     they say they have installed it.
+   - **A git clone** (it has `.git`): `git -C <engine> describe --tags` names its version. If it
+     isn't `v0.3.0`, tell the user, and point them to the upgrade steps in that same README section.
+     If they keep the version they have, read that engine's own README for its commands rather
+     than relying on this file.
    - **A folder without `.git`** (versions of this plugin before 0.2.0 copied the engine there):
-     rename it to `<engine>.old`, clone as above, then bring back what the user made in it: the
-     `profile` link, and any files in `agents/` and folders in `profiles/` that the clone doesn't
-     have. Leave `<engine>.old` in place and tell the user they can delete it once wt works.
+     point the user to the same section, which says how to replace it with a clone and keep their
+     profile and agents.
 
    Tell the user how to run `wt` in their own terminal: `export PATH="<engine>:$PATH"` (a symlink
    to `wt` does not work).
@@ -79,8 +71,7 @@ folders outside the current project.
    ```
 
    Every `FAIL` blocks wt; tell the user how to fix each one (the script says how) and stop until
-   they have. A `warn` about port 80 means exporting `WT_HTTP_PORT` before every `wt` command. If
-   the clone itself failed because git is missing, the user needs git 2.31 or later first.
+   they have. A `warn` about port 80 means exporting `WT_HTTP_PORT` before every `wt` command.
 
 4. **Write the profile** at `<workspace>/wt-profile/wt.conf`, then link it:
    `ln -sfn ../wt-profile <engine>/profile`. Keeping it outside the engine means engine upgrades
@@ -125,38 +116,10 @@ wt down <name>               # remove the container, its volumes and the worktre
 - **The IDE:** open `worktrees/<name>`, not the workspace or a single repo, and choose "Reopen in
   Container". Closing the IDE stops the container; `wt start` brings it back.
 
-### Letting an agent drive the browser
+### Watching a worktree's desktop
 
-Every container runs its own Chromium with the DevTools protocol on `127.0.0.1:9222`, and the image
-ships `chrome-devtools-mcp`. Where the agent runs decides how it connects:
-
-- **Agents inside the containers** (the usual case): register the server once per agent, at user
-  scope. The agent's config lives on the volume every worktree shares, and `127.0.0.1:9222` is
-  always the container's own Chromium, so one registration serves every worktree:
-
-  ```bash
-  wt exec <name> claude mcp add --scope user wt-browser -- chrome-devtools-mcp --browserUrl http://127.0.0.1:9222 --no-usage-statistics
-  wt exec <name> codex mcp add wt-browser -- chrome-devtools-mcp --browserUrl http://127.0.0.1:9222 --no-usage-statistics
-  ```
-
-- **An agent on the host** reaches one worktree's Chromium through `docker exec`; `wt mcp <name>`
-  prints that command. In Claude Code:
-
-  ```bash
-  claude mcp add wt-<name>-browser -- $(wt mcp <name>)
-  ```
-
-  In Cursor, add a server to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`), with
-  `docker` as the command and the rest of what `wt mcp <name>` prints as the arguments:
-
-  ```json
-  { "mcpServers": { "wt-<name>-browser": {
-      "command": "docker",
-      "args": ["exec", "-i", "-u", "<user>", "-w", "<home>", "<container>", "chrome-devtools-mcp",
-               "--browserUrl", "http://127.0.0.1:9222", "--no-usage-statistics"] } } }
-  ```
-
-The user watches either at `http://wt-<name>.localhost`, and shouldn't click while the agent drives.
+Each container runs its own desktop and Chromium, which the user opens at
+`http://wt-<name>.localhost`, with `:<port>` added when `WT_HTTP_PORT` is set.
 
 ## Removing a worktree
 
