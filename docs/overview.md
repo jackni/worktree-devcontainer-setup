@@ -2,7 +2,8 @@
 
 A dev container per git worktree, each with its own desktop and Chromium, so several coding agents,
 or an agent and you, can work on the same repos at the same time. It ships as `wt`, a small bash
-engine, and as a Claude Code and Cursor plugin whose skill sets the engine up and runs it for you.
+engine, and as a Claude Code and Cursor plugin whose skill sets up a workspace and runs the engine
+for you.
 
 Author: [jackni](https://github.com/jackni) ·
 Source: [github.com/jackni/worktree-devcontainer-setup](https://github.com/jackni/worktree-devcontainer-setup)
@@ -51,9 +52,9 @@ Everything project-specific lives in a **profile** (`wt.conf`): the repos, base 
 folders, host ports and agents. The engine knows no project, so one engine serves any stack.
 
 The **Claude Code and Cursor plugin** adds a skill that does the setup when you ask in plain
-words, e.g. "set up wt so I can run two agents on web and api in parallel". It clones the engine
-into your workspace, checks the host, drafts the profile from what your repos contain, and runs
-`wt`.
+words, e.g. "set up wt so I can run two agents on web and api in parallel". Once you have
+installed the engine in your workspace, it checks the host, drafts the profile from what your repos
+contain, and runs `wt`.
 
 ### What it is not
 
@@ -133,7 +134,7 @@ Traefik reaches the other tasks' desktops.
 | `wt-start` | Container, on every start | Starts the desktop, Chromium and the port forwards, hands volume mount points to the user, runs the profile's hooks |
 | Traefik | Docker, one per machine | Routes `wt-<name>.localhost` to that container's desktop, on loopback only |
 | `husky-init.sh` | Host, inside git hooks | Runs a worktree's husky hooks in its container, where `node_modules` lives |
-| The `wt` skill | Claude Code or Cursor | Checks the host, installs the engine into your workspace, drafts the profile, runs `wt` |
+| The `wt` skill | Claude Code or Cursor | Checks the engine is installed and the host is ready, drafts the profile, runs `wt` |
 
 ### What `wt up` does
 
@@ -176,10 +177,11 @@ sequenceDiagram
   lets a profile run per-task databases instead.
 - **Hooks run where the packages are.** A commit from the host in a husky repo runs its hooks in the
   task's container, so lint and tests use the container's `node_modules`.
-- **The engine is a git clone in your workspace.** `wt` finds everything next to itself, so the
-  plugin holds only the skill, and the skill clones the engine beside your repos at the plugin's
-  version and keeps your profile outside it. That also keeps scripts out of the plugin, which
-  Anthropic's directory accepts only from publishers it has verified.
+- **The engine is a git clone in your workspace.** `wt` finds everything next to itself, so you
+  clone the engine beside your repos at a release tag, and the skill keeps your profile outside it.
+  The plugin holds only the skill and downloads nothing, which keeps it inside the rules
+  Anthropic's directory sets for publishers it hasn't verified: no scripts, and no unpinned
+  download.
 
 ### Trade-offs
 
@@ -198,6 +200,7 @@ claude plugin install worktree-devcontainers --marketplace jackni/worktree-devco
 ```
 
 In Cursor, the same `plugin/` folder is a Cursor plugin; the README's "Or let Cursor set it up"
-covers the install. Then ask the agent to set it up. Without either, follow
+covers the install. Then [install the engine](../README.md#install-the-engine) and ask the agent
+to set it up. Without either, follow
 [GETTING-STARTED.md](../GETTING-STARTED.md); the [README](../README.md) covers every command and
 setting.

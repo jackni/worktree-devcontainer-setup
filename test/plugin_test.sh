@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The plugin folder against the rules Anthropic's directory applies to a publisher that isn't
 # Verified: only Markdown, JSON and PNG files, nothing starting with #!, text in UTF-8 without NUL
-# bytes, no package-manager configuration. Also checks that the manifests and the tag the skill
-# clones name one version, and that the engine files the skill points at exist. No Docker.
+# bytes, no package-manager configuration, no download (one would need a pinned version and
+# checksum), no MCP server for anyone to add (local servers need a Verified publisher). Also checks
+# that the manifests, the skill and the README's install command name one version, and that the
+# engine files the skill points at exist. No Docker.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib.sh"
@@ -34,12 +36,18 @@ real_png() {
 check "each .png is a PNG"                     real_png
 check_fails "no package-manager configuration" bash -c "printf '%s\n' '$files' | grep -qE '(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|\.npmrc|\.yarnrc(\.yml)?|pnpm-workspace\.yaml|bunfig\.toml|uv\.toml|pip\.conf)$'"
 check_fails "the skill has no !\` lines"        grep -q '!`' "$skill"
+downloads() { (cd "$root" && printf '%s\n' "$files" | xargs grep -qiE 'git( -C [^ ]+)? (clone|fetch|pull|checkout) +(-|https?:|origin|v[0-9]|<)|curl |wget |npx |pip install|npm (i|install) '); }
+check_fails "the plugin downloads nothing"     downloads
+mcp_steps() { (cd "$root" && printf '%s\n' "$files" | xargs grep -qiE 'mcp add|mcpServers|mcp\.json|wt mcp'); }
+check_fails "the plugin adds no MCP server"    mcp_steps
 
 version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$plugin/.claude-plugin/plugin.json")
 check "the Claude manifest has a version"      test -n "$version"
 check "the Cursor manifest has the same one"   test "$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$plugin/.cursor-plugin/plugin.json")" = "$version"
-check "the skill clones that version's tag"    grep -q "git clone --branch v$version " "$skill"
+check "the skill names that version's tag"     grep -q "\`v$version\`" "$skill"
 check_fails "  and names no other tag"         bash -c "grep -oE '\bv[0-9]+\.[0-9]+\.[0-9]+\b' '$skill' | grep -vx 'v$version' | grep -q ."
+check "the README installs that tag"           grep -q "git clone --branch v$version " "$root/README.md"
+check "  under the heading the skill links"    grep -qx '## Install the engine' "$root/README.md"
 check "the marketplace lists ./plugin"         grep -q '"source": "./plugin"' "$root/.claude-plugin/marketplace.json"
 
 readme_words() { [ "$(awk '/^```/{f=!f; next} !f' "$plugin/README.md" | wc -w)" -ge 40 ]; }

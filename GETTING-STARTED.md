@@ -42,9 +42,11 @@ creates `worktrees/` there.
 
 ```bash
 mkdir -p ~/work/myapp-ws && cd ~/work/myapp-ws
-git clone <this repo's URL> worktree-devcontainers
 git clone <myapp's URL> myapp        # or keep an existing checkout; see WT_REPOS below
 ```
+
+Then, in the same folder, clone this repo at its latest release tag, as
+[Install the engine](README.md#install-the-engine) in the README shows.
 
 A checkout that already lives elsewhere, e.g. `~/code/myapp`, can stay there: set `WT_REPOS=~/code`
 in the profile (step 4).

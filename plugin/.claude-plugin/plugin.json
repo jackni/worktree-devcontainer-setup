@@ -1,8 +1,8 @@
 {
   "name": "worktree-devcontainers",
   "displayName": "Worktree Devcontainers",
-  "version": "0.2.0",
-  "description": "A dev container per git worktree, each with its own desktop and Chromium, so several coding agents can work on the same repos in parallel. Installs the wt engine from GitHub, sets it up and runs it.",
+  "version": "0.3.0",
+  "description": "A dev container per git worktree, each with its own desktop and Chromium, so several coding agents can work on the same repos in parallel. Sets up and runs wt workspaces once you have installed the wt engine.",
   "author": {
     "name": "jackni",
     "url": "https://github.com/jackni"

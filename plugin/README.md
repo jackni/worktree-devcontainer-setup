@@ -8,8 +8,8 @@ This plugin is one skill, `wt`. Ask Claude something like "set up wt so I can ru
 and api in parallel", and the skill:
 
 1. Agrees with you on a workspace folder for the engine and your worktrees.
-2. Installs the wt engine there as a git clone of this plugin's GitHub repository, at the tag that
-   matches the plugin's version.
+2. Checks that you have installed the wt engine there, and if not, sends you to the install steps
+   on GitHub. The plugin doesn't download the engine itself.
 3. Checks the host: git, Docker, the devcontainer CLI, and a free port for the desktops.
 4. Drafts a profile from your repos and shows it to you before the first build.
 5. Runs `wt up`, `wt start`, `wt exec` and `wt down` for you.
@@ -22,6 +22,10 @@ In Claude Code:
 /plugin install worktree-devcontainers --marketplace jackni/worktree-devcontainer-setup
 ```
 
+Then install the wt engine in your workspace by following
+[Install the engine](https://github.com/jackni/worktree-devcontainer-setup#install-the-engine) in
+the project's README.
+
 ## Requirements
 
 Claude Code or Cursor on macOS, Linux, or Windows through WSL 2, with Docker, the devcontainer CLI
@@ -31,8 +35,8 @@ and git 2.31 or later. The plugin does nothing on claude.ai or in Cowork, which 
 
 Claude Code and Cursor ask before each command unless you let them run commands on their own.
 
-- **The skill** downloads the engine from github.com/jackni/worktree-devcontainer-setup with git,
-  and runs its host check, which only reads versions, Docker's status and whether a port is free.
+- **The skill** downloads nothing. It runs the engine you installed: its host check, which only
+  reads versions, Docker's status and whether a port is free, and the `wt` commands you ask for.
 - **The engine** runs git in your repos, writes `worktrees/<name>/` in the workspace, and creates
   Docker networks, volumes and containers, including one Traefik container on `127.0.0.1`.
 - **Building the image** downloads the base image's OS packages, then KasmVNC, Node.js 24,

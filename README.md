@@ -51,6 +51,35 @@ The engine knows no project and no agent. Everything that varies lives in a **pr
 - A fuller profile adds `post-start.d/` hooks, a `bin/` folder and an `isolated.sh` for per-worktree
   databases; the `example` profile lists those files.
 
+## Install the engine
+
+The engine is this repo, cloned into your workspace at a release tag. The Claude Code and Cursor
+plugin doesn't download it, so install it yourself first, from the workspace folder (the one that
+will hold the engine, your checkouts and `worktrees/`):
+
+```bash
+git clone --branch v0.3.0 https://github.com/jackni/worktree-devcontainer-setup.git worktree-devcontainers
+export PATH="$PWD/worktree-devcontainers:$PATH"    # add this line to ~/.zshrc or ~/.bashrc too
+```
+
+A symlink to `wt` in another folder does not work: `wt` finds the rest of the engine next to
+itself.
+
+**Upgrading a clone** to this release keeps its `profile` link and anything you added to `agents/`
+or `profiles/`:
+
+```bash
+git -C worktree-devcontainers fetch --tags origin && git -C worktree-devcontainers checkout v0.3.0
+```
+
+If git refuses because of local changes, `git -C worktree-devcontainers status` lists them; commit
+or move them first.
+
+**An engine copied by plugin versions before 0.2.0** has no `.git`. Rename it to
+`worktree-devcontainers.old`, clone as above, then move back what you made in it: the `profile`
+link, and your files in `agents/` and folders in `profiles/`. Delete the `.old` folder once wt
+works.
+
 ## Setting up a new workspace
 
 New here? [GETTING-STARTED.md](GETTING-STARTED.md) walks through it on macOS, Linux and Windows (WSL 2),
@@ -62,19 +91,20 @@ up to coding in VS Code or Cursor. In short:
    - To work in an IDE: VS Code with the Dev Containers extension, or another editor that supports
      dev containers (see [Working in a worktree](#working-in-a-worktree)).
    - Nothing else: the repos' languages, packages and tools live only in the containers.
-2. Copy `profiles/example` to `profiles/<yours>`.
-3. Set `WT_REPO_LIST` to your checkouts' folder names, and `WT_AGENTS` to the agents you use. Change
+2. [Install the engine](#install-the-engine) in the workspace.
+3. Copy `profiles/example` to `profiles/<yours>`.
+4. Set `WT_REPO_LIST` to your checkouts' folder names, and `WT_AGENTS` to the agents you use. Change
    whatever else differs (base image, caches, ports).
-4. Select the profile with `ln -sfn profiles/<yours> profile`, or `export WT_PROFILE=<yours>`. A
+5. Select the profile with `ln -sfn profiles/<yours> profile`, or `export WT_PROFILE=<yours>`. A
    profile may also live outside the engine: `WT_PROFILE=/path/to/folder`.
-5. Run `wt up <name> <branch>`, then open the worktree in your IDE (below) and its desktop at
+6. Run `wt up <name> <branch>`, then open the worktree in your IDE (below) and its desktop at
    `http://wt-<name>.localhost`.
 
 ### Or let Claude Code set it up
 
-This repo also holds a Claude Code plugin, in `plugin/`. Its `wt` skill clones this repo into your
-workspace at the tag that matches the plugin's version, checks the host, drafts a profile from your
-repos, and runs `wt` for you:
+This repo also holds a Claude Code plugin, in `plugin/`. Once the engine is installed (see
+[Install the engine](#install-the-engine)), its `wt` skill checks the host, drafts a profile from
+your repos, and runs `wt` for you:
 
 ```bash
 claude plugin install worktree-devcontainers --marketplace jackni/worktree-devcontainer-setup
@@ -84,8 +114,14 @@ Then ask Claude, for example, "set up wt so I can run two agents on web and api 
 skill keeps the profile at `<workspace>/wt-profile/`, outside the engine, so moving the engine's
 clone to a newer tag never touches it.
 
-The plugin holds only the skill, as Markdown and JSON: Anthropic's directory accepts no scripts from
-publishers it hasn't verified, so the engine comes from this repo instead of inside the plugin.
+The plugin holds only the skill, as Markdown and JSON, and stays inside the rules Anthropic's
+directory sets for publishers it hasn't verified:
+
+- No scripts in the plugin, so the engine lives in this repo instead.
+- No download the plugin runs unless it is pinned to a version and a checksum, so the skill doesn't
+  install the engine: you do, from this page. When the engine is missing, the skill links here.
+- No local MCP server, so the skill doesn't connect agents to a worktree's Chromium. To do that,
+  see [Letting an agent drive the browser](#letting-an-agent-drive-the-browser).
 
 The plugin works in Claude Code on a machine with Docker. It does nothing on claude.ai or in Cowork,
 which have no Docker.
@@ -104,8 +140,8 @@ cp -R /tmp/wt-src/plugin ~/.cursor/plugins/local/worktree-devcontainers && rm -r
 Then run **Developer: Reload Window**, check that the `wt` skill shows up under **Customize**, and
 ask the agent as above. Copy the folder rather than link to it: Cursor only loads a symlink that
 points inside `~/.cursor/plugins/local/`. To update, delete
-`~/.cursor/plugins/local/worktree-devcontainers`, run the commands again, then ask the agent to
-upgrade the engine. On Cursor Enterprise, an admin has to turn on **Allow Local Plugin Imports**
+`~/.cursor/plugins/local/worktree-devcontainers` and run the commands again, then upgrade the
+engine as in [Install the engine](#install-the-engine). On Cursor Enterprise, an admin has to turn on **Allow Local Plugin Imports**
 first.
 
 ### What the plugin and wt run, write and download
@@ -114,8 +150,8 @@ Claude Code and Cursor ask before running each command, unless you have let them
 their own. Nothing is sent anywhere by the plugin or by `wt` itself, and there is no telemetry.
 
 - **The skill:**
-  - clones this repo with git into the workspace folder you choose, at the tag that matches the
-    plugin's version, or moves an existing clone to that tag;
+  - downloads nothing: it checks that the engine is installed, and which version it is, with
+    `git describe --tags`;
   - runs the engine's `check-prereqs.sh`, which only reads: the git and Docker versions,
     `docker info`, and whether `127.0.0.1:80` is free.
 - **`wt` on your machine:**
@@ -401,7 +437,7 @@ host. For those repos, commit from the container: `wt exec <name> git -C <repo> 
 | `test/generic_test.sh` | No Docker except for `down`. Covers one repo, three repos, a made-up agent, custom naming, migration and bad profiles. |
 | `test/wt_git_test.sh` | Throwaway repos with a two-repo, two-agent profile: branches, rollback, what `down` refuses. |
 | `test/husky_init_test.sh` | A fake `docker`. |
-| `test/plugin_test.sh` | Nothing. `plugin/` against the directory's file rules for unverified publishers (Markdown, JSON and PNG only, nothing starting with `#!`), and one version across both manifests and the tag the skill clones. |
+| `test/plugin_test.sh` | Nothing. `plugin/` against the directory's rules for unverified publishers (Markdown, JSON and PNG only, nothing starting with `#!`, no download, no MCP server to add), and one version across both manifests, the skill and the README's install command. |
 | `test/image_test.sh` | Builds `WT_PROFILE`'s image (default: `example`). |
 | `test/container_test.sh` | Runs `wt-start` with a throwaway profile. |
 | `test/e2e_test.sh` | A real `wt up`/`start`/`down` through the devcontainer CLI and Traefik, with a one-repo profile and a made-up agent. Uses host port 80. |
@@ -410,11 +446,11 @@ host. For those repos, commit from the container: `wt exec <name> git -C <repo> 
 ## Releasing
 
 1. In one PR, raise `version` in `plugin/.claude-plugin/plugin.json` and
-   `plugin/.cursor-plugin/plugin.json`, and the tag in `plugin/skills/wt/SKILL.md`.
-   `test/plugin_test.sh` checks that the three match.
+   `plugin/.cursor-plugin/plugin.json`, the engine version in `plugin/skills/wt/SKILL.md`, and the
+   tag in [Install the engine](#install-the-engine). `test/plugin_test.sh` checks that they match.
 2. After merging, tag the merge commit and push the tag: `git tag v<version>` and
-   `git push origin v<version>`. The skill clones that tag, so it has to exist before anyone
-   installs the new version.
+   `git push origin v<version>`. The install command clones that tag, so it has to exist before
+   anyone installs the new version.
 
 ## License
 
