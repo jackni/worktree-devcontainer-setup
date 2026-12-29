@@ -13,11 +13,11 @@ tools live only in the containers.
 This plugin holds only this skill. It does not download the engine (`wt`, its Dockerfile and the
 rest): the user installs that themselves, by following the "Install the engine" section of the
 project's README, <https://github.com/jackni/worktree-devcontainer-setup#install-the-engine>. This
-skill was written for engine version `v0.3.0`. Below, `<engine>` is the installed engine,
-`<workspace>/worktree-devcontainers`; use its absolute path in commands. Its docs are the reference
-for anything this file doesn't cover; read the relevant part when you need it rather than guessing:
+skill was written for engine version `v0.3.1`. Below, `<engine>` is the installed engine,
+`<workspace>/worktree-devcontainers`; use its absolute path in commands. Everything this skill does
+is written in this file. For questions it doesn't answer, point the user to the engine's own docs
+rather than guessing:
 
-- `<engine>/profiles/example/wt.conf`: every profile setting, with its default
 - `<engine>/README.md`: commands, agents, infra modes, what `wt down` refuses, git hooks
 - `<engine>/GETTING-STARTED.md`: per-OS setup, and an "If something goes wrong" table
 
@@ -54,9 +54,7 @@ folders outside the current project.
      <https://github.com/jackni/worktree-devcontainer-setup#install-the-engine>, and wait until
      they say they have installed it.
    - **A git clone** (it has `.git`): `git -C <engine> describe --tags` names its version. If it
-     isn't `v0.3.0`, tell the user, and point them to the upgrade steps in that same README section.
-     If they keep the version they have, read that engine's own README for its commands rather
-     than relying on this file.
+     isn't `v0.3.1`, tell the user, and point them to the upgrade steps in that same README section.
    - **A folder without `.git`** (versions of this plugin before 0.2.0 copied the engine there):
      point the user to the same section, which says how to replace it with a clone and keep their
      profile and agents.
@@ -75,7 +73,8 @@ folders outside the current project.
 
 4. **Write the profile** at `<workspace>/wt-profile/wt.conf`, then link it:
    `ln -sfn ../wt-profile <engine>/profile`. Keeping it outside the engine means engine upgrades
-   never touch it. Start from the example's settings and fill in what the repos tell you:
+   never touch it. Start from a copy of `<engine>/profiles/example/wt.conf`, the template that
+   lists every setting with its default, and fill in what the repos tell you:
 
    | In the repos | Setting |
    | --- | --- |
@@ -133,16 +132,17 @@ those files for good. Branches survive `wt down`; agent logins on the shared vol
 
 The container isolates packages, ports and processes, not the host. Code inside it can get code run
 on the host through the main checkouts' `.git` (config and hooks), files in the worktree folder, and
-the workspace's agent files. The README's "What the container isolates" section explains each.
+the workspace's agent files. For each of them, point the user to the README's "What the container
+isolates" section.
 
-So treat code running in a worktree as code running on the host. In particular, before starting an
-agent with its own sandbox turned off (the README runs Codex as
-`codex --sandbox danger-full-access`), tell the user that this gives the agent the same reach as
-running it on their machine.
+So treat code running in a worktree as code running on the host, and tell the user so. An agent
+started inside a container with its own sandbox turned off has the same reach as one running on
+their machine.
 
 ## When something fails
 
-Read `<engine>/GETTING-STARTED.md`'s "If something goes wrong" table first. The most common causes:
+The most common causes are below. For anything else, point the user to the "If something goes
+wrong" table in `<engine>/GETTING-STARTED.md`.
 
 | Symptom | Cause and fix |
 | --- | --- |

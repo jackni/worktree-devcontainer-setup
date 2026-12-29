@@ -58,7 +58,7 @@ plugin doesn't download it, so install it yourself first, from the workspace fol
 will hold the engine, your checkouts and `worktrees/`):
 
 ```bash
-git clone --branch v0.3.0 https://github.com/jackni/worktree-devcontainer-setup.git worktree-devcontainers
+git clone --branch v0.3.1 https://github.com/jackni/worktree-devcontainer-setup.git worktree-devcontainers
 export PATH="$PWD/worktree-devcontainers:$PATH"    # add this line to ~/.zshrc or ~/.bashrc too
 ```
 
@@ -69,7 +69,7 @@ itself.
 or `profiles/`:
 
 ```bash
-git -C worktree-devcontainers fetch --tags origin && git -C worktree-devcontainers checkout v0.3.0
+git -C worktree-devcontainers fetch --tags origin && git -C worktree-devcontainers checkout v0.3.1
 ```
 
 If git refuses because of local changes, `git -C worktree-devcontainers status` lists them; commit
